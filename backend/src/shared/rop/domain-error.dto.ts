@@ -19,5 +19,5 @@ export class DomainErrorResponseDto {
   message: string;
 
   @ApiPropertyOptional({ type: 'object', additionalProperties: true })
-  details?: Record<string, unknown>;
+  details: Record<string, unknown> | undefined = undefined;
 }
