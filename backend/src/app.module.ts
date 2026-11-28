@@ -6,6 +6,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ProductOrmEntity } from './modules/products/infrastructure/persistence/product.orm-entity';
 import { ProductsModule } from './modules/products/products.module';
+import { DeliveriesModule } from './modules/deliveries/deliveries.module';
+import { CustomersModule } from './modules/customers/customers.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -28,7 +30,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         synchronize: config.get<string>('NODE_ENV') !== 'production',
       }),
     }),
-    ProductsModule
+    ProductsModule,
+    DeliveriesModule,
+    CustomersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
