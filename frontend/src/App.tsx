@@ -1,15 +1,12 @@
-import { useEffect, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import type { AppDispatch, RootState } from './app/store';
-import { ProductPage, type ProductItem } from './features/products/ProductPage';
-import {
-  loadProducts,
-  selectProduct,
-} from './features/products/productsSlice';
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import type { AppDispatch, RootState } from "./app/store";
+import { ProductPage, type ProductItem } from "./features/products/ProductPage";
+import { loadProducts, selectProduct } from "./features/products/productsSlice";
 import {
   CheckoutModal,
   type CardFormDraft,
-} from './features/checkout/CheckoutModal';
+} from "./features/checkout/CheckoutModal";
 import {
   setCheckoutError,
   setCustomerAndDelivery,
@@ -17,20 +14,20 @@ import {
   setProcessing,
   setQuantity,
   setStep,
-} from './features/checkout/checkoutSlice';
+} from "./features/checkout/checkoutSlice";
 import {
   createPendingTransactionApi,
   type CustomerInput,
   type DeliveryInput,
-} from './services/checkoutApi';
-import { detectCardBrand } from './utils/cardValidators';
+} from "./services/checkoutApi";
+import { detectCardBrand } from "./utils/cardValidators";
 
 const EMPTY_CARD_DRAFT: CardFormDraft = {
-  number: '',
-  cardHolder: '',
-  expMonth: '',
-  expYear: '',
-  cvc: '',
+  number: "",
+  cardHolder: "",
+  expMonth: "",
+  expYear: "",
+  cvc: "",
   installments: 1,
 };
 
@@ -39,19 +36,14 @@ export function App() {
   const { items, selectedProductId, isLoading, error } = useSelector(
     (state: RootState) => state.products,
   );
-  const {
-    step,
-    quantity,
-    customer,
-    delivery,
-    isProcessing,
-    errorMessage,
-  } = useSelector((state: RootState) => state.checkout);
+  const { step, quantity, customer, delivery, isProcessing, errorMessage } =
+    useSelector((state: RootState) => state.checkout);
 
   const [quantitiesByProductId, setQuantitiesByProductId] = useState<
     Record<string, number>
   >({});
   const [cardDraft, setCardDraft] = useState<CardFormDraft>(EMPTY_CARD_DRAFT);
+  const [modalSessionKey, setModalSessionKey] = useState(0);
 
   useEffect(() => {
     dispatch(loadProducts());
@@ -69,12 +61,16 @@ export function App() {
 
   const handleOpenCheckout = (product: ProductItem) => {
     const chosenQuantity = quantitiesByProductId[product.id] ?? 1;
+    setCardDraft(EMPTY_CARD_DRAFT);
+    setModalSessionKey((prev) => prev + 1);
     dispatch(selectProduct(product.id));
     dispatch(setQuantity(chosenQuantity));
     dispatch(setStep(2));
   };
 
   const handleCloseCheckout = () => {
+    console.log("Closing checkout modal");
+    setCardDraft(EMPTY_CARD_DRAFT);
     dispatch(setStep(1));
   };
 
@@ -90,7 +86,7 @@ export function App() {
     dispatch(setProcessing(true));
     setCardDraft(payload.cardDraft);
 
-    const lastFour = payload.cardDraft.number.replace(/\D/g, '').slice(-4);
+    const lastFour = payload.cardDraft.number.replace(/\D/g, "").slice(-4);
     const brand = detectCardBrand(payload.cardDraft.number);
 
     dispatch(
@@ -118,7 +114,7 @@ export function App() {
       const msg =
         err instanceof Error
           ? err.message
-          : 'No se pudo iniciar la transacción';
+          : "No se pudo iniciar la transacción";
       dispatch(setCheckoutError(msg));
     }
   };
@@ -135,6 +131,7 @@ export function App() {
       />
 
       <CheckoutModal
+        key={`checkout-modal-${modalSessionKey}`}
         isOpen={step === 2}
         initialCustomer={customer}
         initialDelivery={delivery}
