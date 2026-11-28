@@ -2,18 +2,33 @@ import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { ProductOrmEntity } from './modules/products/infrastructure/persistence/product.orm-entity';
+import { ProductsModule } from './modules/products/products.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
-    // Distributed tracing, auto-correlated logs, request/job metrics, error
-    // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com
-    ObserveModule.forRoot({
-      appKey: 'YOUR_APP_KEY',
-      appSecret: 'YOUR_APP_SECRET',
-      serviceId: 'backend',
+    ConfigModule.forRoot({
+      isGlobal: true,
     }),
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: 'postgres',
+        host: config.get<string>('DB_HOST', 'localhost'),
+        port: Number(config.get<number>('DB_PORT', 5432)),
+        username: config.get<string>('DB_USERNAME', 'user'),
+        password: config.get<string>('DB_PASSWORD', 'pass'),
+        database: config.get<string>('DB_NAME', 'db'),
+        entities: [ProductOrmEntity],
+        synchronize: config.get<string>('NODE_ENV') !== 'production',
+      }),
+    }),
+    ProductsModule
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -1,11 +1,12 @@
 import { HttpStatus } from '@nestjs/common';
 import { err, Err, ok, Ok, Result, ResultAsync } from 'neverthrow';
-import { DomainError, DomainErrorCode } from './domain-error';
+import { DomainError, domainError, DomainErrorCode } from './domain-error';
 
 export type AppResult<T> = Result<T, DomainError>;
 export type AppResultAsync<T> = ResultAsync<T, DomainError>;
 
-export { err, Err, ok, Ok, Result, ResultAsync };
+export { err, Err, ok, Ok, Result, ResultAsync, domainError };
+export type { DomainError, DomainErrorCode };
 
 const ERROR_HTTP_STATUS_MAP: Record<DomainErrorCode, HttpStatus> = {
   VALIDATION_ERROR: HttpStatus.BAD_REQUEST,
