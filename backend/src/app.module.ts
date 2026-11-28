@@ -1,9 +1,7 @@
 import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { ProductOrmEntity } from './modules/products/infrastructure/persistence/product.orm-entity';
 import { ProductsModule } from './modules/products/products.module';
 import { DeliveriesModule } from './modules/deliveries/deliveries.module';
@@ -15,6 +13,24 @@ import { TransactionOrmEntity } from './modules/transactions/infrastructure/pers
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
+export const createTypeOrmOptions = (
+  config: ConfigService,
+): TypeOrmModuleOptions => ({
+  type: 'postgres',
+  host: config.get<string>('DB_HOST', 'localhost'),
+  port: Number(config.get<number>('DB_PORT', 5432)),
+  username: config.get<string>('DB_USERNAME', 'user'),
+  password: config.get<string>('DB_PASSWORD', 'pass'),
+  database: config.get<string>('DB_NAME', 'db'),
+  entities: [
+    ProductOrmEntity,
+    CustomerOrmEntity,
+    DeliveryOrmEntity,
+    TransactionOrmEntity,
+  ],
+  synchronize: config.get<string>('NODE_ENV') !== 'production',
+});
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -23,28 +39,14 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get<string>('DB_HOST', 'localhost'),
-        port: Number(config.get<number>('DB_PORT', 5432)),
-        username: config.get<string>('DB_USERNAME', 'user'),
-        password: config.get<string>('DB_PASSWORD', 'pass'),
-        database: config.get<string>('DB_NAME', 'db'),
-        entities: [
-          ProductOrmEntity,
-          CustomerOrmEntity,
-          DeliveryOrmEntity,
-          TransactionOrmEntity,
-        ],
-        synchronize: config.get<string>('NODE_ENV') !== 'production',
-      }),
+      useFactory: createTypeOrmOptions,
     }),
     ProductsModule,
     DeliveriesModule,
     CustomersModule,
     TransactionsModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [],
+  providers: [],
 })
 export class AppModule {}
