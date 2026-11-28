@@ -1,29 +1,150 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import type { AppDispatch, RootState } from './app/store';
 import { ProductPage, type ProductItem } from './features/products/ProductPage';
+import {
+  loadProducts,
+  selectProduct,
+} from './features/products/productsSlice';
+import {
+  CheckoutModal,
+  type CardFormDraft,
+} from './features/checkout/CheckoutModal';
+import {
+  setCheckoutError,
+  setCustomerAndDelivery,
+  setPendingTransaction,
+  setProcessing,
+  setQuantity,
+  setStep,
+} from './features/checkout/checkoutSlice';
+import {
+  createPendingTransactionApi,
+  type CustomerInput,
+  type DeliveryInput,
+} from './services/checkoutApi';
+import { detectCardBrand } from './utils/cardValidators';
 
-const SAMPLE_PRODUCT: ProductItem = {
-  id: 'demo-product-1',
-  name: 'Audífonos Inalámbricos Studio Pro',
-  description:
-    'Cancelación activa de ruido, batería de 30 horas y estuche de carga rápida para uso diario.',
-  priceInCents: 13500000,
-  stock: 7,
-  imageUrl:
-    'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80',
+const EMPTY_CARD_DRAFT: CardFormDraft = {
+  number: '',
+  cardHolder: '',
+  expMonth: '',
+  expYear: '',
+  cvc: '',
+  installments: 1,
 };
 
 export function App() {
-  const [quantity, setQuantity] = useState(1);
+  const dispatch = useDispatch<AppDispatch>();
+  const { items, selectedProductId, isLoading, error } = useSelector(
+    (state: RootState) => state.products,
+  );
+  const {
+    step,
+    quantity,
+    customer,
+    delivery,
+    isProcessing,
+    errorMessage,
+  } = useSelector((state: RootState) => state.checkout);
+
+  const [quantitiesByProductId, setQuantitiesByProductId] = useState<
+    Record<string, number>
+  >({});
+  const [cardDraft, setCardDraft] = useState<CardFormDraft>(EMPTY_CARD_DRAFT);
+
+  useEffect(() => {
+    dispatch(loadProducts());
+  }, [dispatch]);
+
+  const activeProduct =
+    items.find((p) => p.id === selectedProductId) ?? items[0] ?? null;
+
+  const handleQuantityChange = (productId: string, nextQuantity: number) => {
+    setQuantitiesByProductId((prev) => ({
+      ...prev,
+      [productId]: nextQuantity,
+    }));
+  };
+
+  const handleOpenCheckout = (product: ProductItem) => {
+    const chosenQuantity = quantitiesByProductId[product.id] ?? 1;
+    dispatch(selectProduct(product.id));
+    dispatch(setQuantity(chosenQuantity));
+    dispatch(setStep(2));
+  };
+
+  const handleCloseCheckout = () => {
+    dispatch(setStep(1));
+  };
+
+  const handleSubmitCheckout = async (payload: {
+    customer: CustomerInput;
+    delivery: DeliveryInput;
+    cardDraft: CardFormDraft;
+  }) => {
+    if (!activeProduct) {
+      return;
+    }
+
+    dispatch(setProcessing(true));
+    setCardDraft(payload.cardDraft);
+
+    const lastFour = payload.cardDraft.number.replace(/\D/g, '').slice(-4);
+    const brand = detectCardBrand(payload.cardDraft.number);
+
+    dispatch(
+      setCustomerAndDelivery({
+        customer: payload.customer,
+        delivery: payload.delivery,
+        cardMeta: {
+          brand,
+          lastFour: lastFour || null,
+          installments: payload.cardDraft.installments,
+        },
+      }),
+    );
+
+    try {
+      const pendingTx = await createPendingTransactionApi({
+        productId: activeProduct.id,
+        quantity,
+        customer: payload.customer,
+        delivery: payload.delivery,
+      });
+
+      dispatch(setPendingTransaction(pendingTx));
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'No se pudo iniciar la transacción';
+      dispatch(setCheckoutError(msg));
+    }
+  };
 
   return (
-    <ProductPage
-      product={SAMPLE_PRODUCT}
-      quantity={quantity}
-      onQuantityChange={setQuantity}
-      onPayWithCreditCard={() => {
-        // Se conectará al modal de checkout en la siguiente rama
-      }}
-    />
+    <>
+      <ProductPage
+        products={items}
+        quantitiesByProductId={quantitiesByProductId}
+        isLoading={isLoading && items.length === 0}
+        errorMessage={error && items.length === 0 ? error : null}
+        onQuantityChange={handleQuantityChange}
+        onPayWithCreditCard={handleOpenCheckout}
+      />
+
+      <CheckoutModal
+        isOpen={step === 2}
+        initialCustomer={customer}
+        initialDelivery={delivery}
+        initialCardDraft={cardDraft}
+        isSubmitting={isProcessing}
+        serverError={errorMessage}
+        onClose={handleCloseCheckout}
+        onSubmitCheckout={handleSubmitCheckout}
+      />
+    </>
   );
 }
 
