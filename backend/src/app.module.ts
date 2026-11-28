@@ -8,6 +8,10 @@ import { ProductOrmEntity } from './modules/products/infrastructure/persistence/
 import { ProductsModule } from './modules/products/products.module';
 import { DeliveriesModule } from './modules/deliveries/deliveries.module';
 import { CustomersModule } from './modules/customers/customers.module';
+import { TransactionsModule } from './modules/transactions/transactions.module';
+import { CustomerOrmEntity } from './modules/customers/infrastructure/persistence/customer.orm-entity';
+import { DeliveryOrmEntity } from './modules/deliveries/infrastructure/persistence/delivery.orm-entity';
+import { TransactionOrmEntity } from './modules/transactions/infrastructure/persistence/transaction.orm-entity';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -26,13 +30,19 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         username: config.get<string>('DB_USERNAME', 'user'),
         password: config.get<string>('DB_PASSWORD', 'pass'),
         database: config.get<string>('DB_NAME', 'db'),
-        entities: [ProductOrmEntity],
+        entities: [
+          ProductOrmEntity,
+          CustomerOrmEntity,
+          DeliveryOrmEntity,
+          TransactionOrmEntity,
+        ],
         synchronize: config.get<string>('NODE_ENV') !== 'production',
       }),
     }),
     ProductsModule,
     DeliveriesModule,
     CustomersModule,
+    TransactionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
