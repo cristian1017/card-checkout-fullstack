@@ -19,6 +19,11 @@ export class TypeOrmProductRepository implements ProductRepositoryPort {
     return rows.map((row) => this.toDomain(row));
   }
 
+  async findById(id: string): Promise<Product | null> {
+    const row = await this.ormRepository.findOne({ where: { id } });
+    return row ? this.toDomain(row) : null;
+  }
+
   private toDomain(row: ProductOrmEntity): Product {
     return new Product({
       id: row.id,
