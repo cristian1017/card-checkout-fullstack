@@ -1,0 +1,19 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+coverage/
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Specs y archivos locales privados
+specs/
+.specs/
+*.local.md
+
+# Logs y sistema
+*.log
+.DS_Store
