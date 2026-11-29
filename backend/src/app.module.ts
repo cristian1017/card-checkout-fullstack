@@ -17,8 +17,8 @@ export const createTypeOrmOptions = (
   config: ConfigService,
 ): TypeOrmModuleOptions => {
   const isProduction = config.get<string>('NODE_ENV') === 'production';
-  const useSsl =
-    config.get<string>('DB_SSL') === 'true' || isProduction;
+  const useSsl = config.get<string>('DB_SSL') === 'true' || isProduction;
+  const syncSchema = config.get<string>('DB_SYNC') === 'true' || !isProduction;
 
   return {
     type: 'postgres',
@@ -33,7 +33,7 @@ export const createTypeOrmOptions = (
       DeliveryOrmEntity,
       TransactionOrmEntity,
     ],
-    synchronize: !isProduction,
+    synchronize: syncSchema,
     ssl: useSsl ? { rejectUnauthorized: false } : false,
   };
 };
