@@ -16,7 +16,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { DeliveryOrmEntity } from '../persistence/delivery.orm-entity';
+import { DeliveryResponseDto } from './dto/delivery-response.dto';
 
 @ApiTags('deliveries')
 @Controller('deliveries')
@@ -40,7 +40,7 @@ export class DeliveriesController {
   })
   @ApiOkResponse({
     description: 'Entrega encontrada para la transacción indicada',
-    type: DeliveryOrmEntity,
+    type: DeliveryResponseDto,
   })
   @ApiBadRequestResponse({
     description: 'El parámetro transactionId no tiene un formato UUID válido',
@@ -66,6 +66,6 @@ export class DeliveriesController {
         mapDomainErrorToHttpStatus(result.error.code),
       );
     }
-    return result.value;
+    return DeliveryResponseDto.fromDomain(result.value);
   }
 }

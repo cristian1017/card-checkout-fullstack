@@ -10,7 +10,7 @@ import { mapDomainErrorToHttpStatus } from '../../../../shared/rop/rop.helper';
 import { GetProductsUseCase } from '../../application/use-cases/get-products.use-case';
 import { GetProductByIdUseCase } from '../../application/use-cases/get-product-by-id.use-case';
 import { DomainErrorResponseDto } from '../../../../shared/rop/domain-error.dto';
-import { ProductOrmEntity } from '../persistence/product.orm-entity';
+import { ProductResponseDto } from './dto/product-response.dto';
 
 @ApiTags('products')
 @Controller('products')
@@ -25,7 +25,7 @@ export class ProductsController {
   @ApiResponse({
     status: 200,
     description: 'Listado de productos',
-    type: ProductOrmEntity,
+    type: ProductResponseDto,
     isArray: true,
   })
   @ApiResponse({
@@ -44,7 +44,7 @@ export class ProductsController {
         mapDomainErrorToHttpStatus(result.error.code),
       );
     }
-    return result.value;
+    return result.value.map(ProductResponseDto.fromDomain);
   }
 
   @Get(':id')
@@ -53,7 +53,7 @@ export class ProductsController {
   @ApiResponse({
     status: 200,
     description: 'Producto encontrado',
-    type: ProductOrmEntity,
+    type: ProductResponseDto,
   })
   @ApiResponse({
     status: 404,
@@ -76,6 +76,6 @@ export class ProductsController {
         mapDomainErrorToHttpStatus(result.error.code),
       );
     }
-    return result.value;
+    return ProductResponseDto.fromDomain(result.value);
   }
 }

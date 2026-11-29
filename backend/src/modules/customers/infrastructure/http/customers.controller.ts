@@ -8,6 +8,7 @@ import {
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { mapDomainErrorToHttpStatus } from '../../../../shared/rop/rop.helper';
 import { GetCustomerByIdUseCase } from '../../application/use-cases/get-customer-by-id.use-case';
+import { CustomerResponseDto } from './dto/customer-response.dto';
 
 @ApiTags('customers')
 @Controller('customers')
@@ -19,7 +20,11 @@ export class CustomersController {
   @Get(':id')
   @ApiOperation({ summary: 'Obtener datos de un cliente por ID' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Cliente encontrado' })
+  @ApiResponse({
+    status: 200,
+    description: 'Cliente encontrado',
+    type: CustomerResponseDto,
+  })
   @ApiResponse({ status: 404, description: 'Cliente no encontrado' })
   async findOne(@Param('id', new ParseUUIDPipe()) id: string) {
     const result = await this.getCustomerByIdUseCase.execute(id);
@@ -32,6 +37,6 @@ export class CustomersController {
         mapDomainErrorToHttpStatus(result.error.code),
       );
     }
-    return result.value;
+    return CustomerResponseDto.fromDomain(result.value);
   }
 }
