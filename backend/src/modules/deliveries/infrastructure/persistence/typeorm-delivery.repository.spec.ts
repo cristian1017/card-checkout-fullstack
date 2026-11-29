@@ -1,15 +1,27 @@
 import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DeepPartial, FindOneOptions } from 'typeorm';
 import { DeliveryOrmEntity } from './delivery.orm-entity';
 import { TypeOrmDeliveryRepository } from './typeorm-delivery.repository';
 
+type DeliveryRepositoryMock = {
+  create: jest.Mock<
+    (entityLike: DeepPartial<DeliveryOrmEntity>) => DeliveryOrmEntity
+  >;
+  save: jest.Mock<
+    (entity: DeepPartial<DeliveryOrmEntity>) => Promise<DeliveryOrmEntity>
+  >;
+  findOne: jest.Mock<
+    (
+      options: FindOneOptions<DeliveryOrmEntity>,
+    ) => Promise<DeliveryOrmEntity | null>
+  >;
+};
+
 describe('TypeOrmDeliveryRepository', () => {
   let repository: TypeOrmDeliveryRepository;
-  let ormRepository: jest.Mocked<
-    Pick<Repository<DeliveryOrmEntity>, 'create' | 'save' | 'findOne'>
-  >;
+  let ormRepository: DeliveryRepositoryMock;
 
   const row = Object.assign(new DeliveryOrmEntity(), {
     id: 'delivery-1',
@@ -26,9 +38,19 @@ describe('TypeOrmDeliveryRepository', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     ormRepository = {
-      create: jest.fn(),
-      save: jest.fn(),
-      findOne: jest.fn(),
+      create:
+        jest.fn<
+          (entityLike: DeepPartial<DeliveryOrmEntity>) => DeliveryOrmEntity
+        >(),
+      save: jest.fn<
+        (entity: DeepPartial<DeliveryOrmEntity>) => Promise<DeliveryOrmEntity>
+      >(),
+      findOne:
+        jest.fn<
+          (
+            options: FindOneOptions<DeliveryOrmEntity>,
+          ) => Promise<DeliveryOrmEntity | null>
+        >(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -120,7 +142,7 @@ describe('TypeOrmDeliveryRepository', () => {
 
   it('updateStatusByTransactionId updates and maps an existing delivery', async () => {
     ormRepository.findOne.mockResolvedValue(row);
-    ormRepository.save.mockImplementation(async (entity) => entity);
+    ormRepository.save.mockImplementation(async () => row);
 
     const result = await repository.updateStatusByTransactionId(
       row.transactionId,

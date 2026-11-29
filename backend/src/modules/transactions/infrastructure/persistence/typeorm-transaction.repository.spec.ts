@@ -1,18 +1,36 @@
 import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, FindOneOptions } from 'typeorm';
 import { CustomerOrmEntity } from '../../../customers/infrastructure/persistence/customer.orm-entity';
 import { DeliveryOrmEntity } from '../../../deliveries/infrastructure/persistence/delivery.orm-entity';
 import { ProductOrmEntity } from '../../../products/infrastructure/persistence/product.orm-entity';
 import { TransactionOrmEntity } from './transaction.orm-entity';
 import { TypeOrmTransactionRepository } from './typeorm-transaction.repository';
 
+type TransactionManagerMock = {
+  getRepository: (entity: unknown) => unknown;
+};
+
+const asyncMock = () => jest.fn<(...args: unknown[]) => Promise<unknown>>();
+
+const syncMock = () => jest.fn<(...args: unknown[]) => unknown>();
+
 describe('TypeOrmTransactionRepository', () => {
   let repository: TypeOrmTransactionRepository;
-  let ormRepository: jest.Mocked<Pick<Repository<TransactionOrmEntity>, 'findOne'>>;
+  let ormRepository: {
+    findOne: jest.Mock<
+      (
+        options: FindOneOptions<TransactionOrmEntity>,
+      ) => Promise<TransactionOrmEntity | null>
+    >;
+  };
   let dataSource: {
-    transaction: jest.Mock;
+    transaction: jest.Mock<
+      (
+        callback: (manager: TransactionManagerMock) => Promise<unknown>,
+      ) => Promise<unknown>
+    >;
   };
 
   const txRow = Object.assign(new TransactionOrmEntity(), {
@@ -32,13 +50,30 @@ describe('TypeOrmTransactionRepository', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    ormRepository = { findOne: jest.fn() };
-    dataSource = { transaction: jest.fn() };
+    ormRepository = {
+      findOne:
+        jest.fn<
+          (
+            options: FindOneOptions<TransactionOrmEntity>,
+          ) => Promise<TransactionOrmEntity | null>
+        >(),
+    };
+    dataSource = {
+      transaction:
+        jest.fn<
+          (
+            callback: (manager: TransactionManagerMock) => Promise<unknown>,
+          ) => Promise<unknown>
+        >(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TypeOrmTransactionRepository,
-        { provide: getRepositoryToken(TransactionOrmEntity), useValue: ormRepository },
+        {
+          provide: getRepositoryToken(TransactionOrmEntity),
+          useValue: ormRepository,
+        },
         { provide: DataSource, useValue: dataSource },
       ],
     }).compile();
@@ -61,7 +96,7 @@ describe('TypeOrmTransactionRepository', () => {
 
   it('createPendingCheckout returns PRODUCT_NOT_FOUND', async () => {
     const productRepo = {
-      findOne: jest.fn().mockResolvedValue(null),
+      findOne: asyncMock().mockResolvedValue(null),
     };
     const manager = {
       getRepository: jest.fn((entity: unknown) => {
@@ -69,24 +104,32 @@ describe('TypeOrmTransactionRepository', () => {
         return {};
       }),
     };
-    dataSource.transaction.mockImplementation(
-      async (callback: (value: typeof manager) => unknown) => callback(manager),
-    );
+    dataSource.transaction.mockImplementation((callback) => callback(manager));
 
-    await expect(repository.createPendingCheckout({
-      reference: 'CHK-TEST',
-      productId: 'missing',
-      quantity: 1,
-      baseFeeInCents: 200000,
-      deliveryFeeInCents: 500000,
-      customer: { fullName: 'Ana', email: 'ANA@EXAMPLE.COM', phone: '300' },
-      delivery: { address: 'Calle', city: 'Medellín', department: 'Antioquia' },
-    })).resolves.toEqual({ ok: false, reason: 'PRODUCT_NOT_FOUND' });
+    await expect(
+      repository.createPendingCheckout({
+        reference: 'CHK-TEST',
+        productId: 'missing',
+        quantity: 1,
+        baseFeeInCents: 200000,
+        deliveryFeeInCents: 500000,
+        customer: { fullName: 'Ana', email: 'ANA@EXAMPLE.COM', phone: '300' },
+        delivery: {
+          address: 'Calle',
+          city: 'Medellín',
+          department: 'Antioquia',
+        },
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'PRODUCT_NOT_FOUND' });
   });
 
   it('createPendingCheckout returns OUT_OF_STOCK', async () => {
     const productRepo = {
-      findOne: jest.fn().mockResolvedValue({ id: 'product-1', priceInCents: 250000, stock: 1 }),
+      findOne: asyncMock().mockResolvedValue({
+        id: 'product-1',
+        priceInCents: 250000,
+        stock: 1,
+      }),
     };
     const manager = {
       getRepository: jest.fn((entity: unknown) => {
@@ -94,19 +137,23 @@ describe('TypeOrmTransactionRepository', () => {
         return {};
       }),
     };
-    dataSource.transaction.mockImplementation(
-      async (callback: (value: typeof manager) => unknown) => callback(manager),
-    );
+    dataSource.transaction.mockImplementation((callback) => callback(manager));
 
-    await expect(repository.createPendingCheckout({
-      reference: 'CHK-TEST',
-      productId: 'product-1',
-      quantity: 2,
-      baseFeeInCents: 200000,
-      deliveryFeeInCents: 500000,
-      customer: { fullName: 'Ana', email: 'ana@example.com', phone: '300' },
-      delivery: { address: 'Calle', city: 'Medellín', department: 'Antioquia' },
-    })).resolves.toEqual({ ok: false, reason: 'OUT_OF_STOCK' });
+    await expect(
+      repository.createPendingCheckout({
+        reference: 'CHK-TEST',
+        productId: 'product-1',
+        quantity: 2,
+        baseFeeInCents: 200000,
+        deliveryFeeInCents: 500000,
+        customer: { fullName: 'Ana', email: 'ana@example.com', phone: '300' },
+        delivery: {
+          address: 'Calle',
+          city: 'Medellín',
+          department: 'Antioquia',
+        },
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'OUT_OF_STOCK' });
   });
 
   it('createPendingCheckout creates customer, delivery and transaction', async () => {
@@ -121,21 +168,21 @@ describe('TypeOrmTransactionRepository', () => {
       id: 'delivery-1',
       transactionId: 'tx-1',
     });
-    const productRepo = { findOne: jest.fn().mockResolvedValue(product) };
+    const productRepo = { findOne: asyncMock().mockResolvedValue(product) };
     const customerRepo = {
-      findOne: jest.fn().mockResolvedValue(null),
-      create: jest.fn().mockReturnValue(customer),
-      save: jest.fn().mockResolvedValue(customer),
+      findOne: asyncMock().mockResolvedValue(null),
+      create: syncMock().mockReturnValue(customer),
+      save: asyncMock().mockResolvedValue(customer),
     };
     const txRepo = {
-      create: jest.fn().mockReturnValue(txRow),
-      save: jest.fn()
+      create: syncMock().mockReturnValue(txRow),
+      save: asyncMock()
         .mockResolvedValueOnce(txRow)
         .mockResolvedValueOnce(txRow),
     };
     const deliveryRepo = {
-      create: jest.fn().mockReturnValue(delivery),
-      save: jest.fn().mockResolvedValue(delivery),
+      create: syncMock().mockReturnValue(delivery),
+      save: asyncMock().mockResolvedValue(delivery),
     };
     const manager = {
       getRepository: jest.fn((entity: unknown) => {
@@ -146,9 +193,7 @@ describe('TypeOrmTransactionRepository', () => {
         return {};
       }),
     };
-    dataSource.transaction.mockImplementation(
-      async (callback: (value: typeof manager) => unknown) => callback(manager),
-    );
+    dataSource.transaction.mockImplementation((callback) => callback(manager));
 
     const result = await repository.createPendingCheckout({
       reference: 'CHK-TEST',
@@ -172,27 +217,30 @@ describe('TypeOrmTransactionRepository', () => {
   });
 
   it('settlePaymentAtomic returns TRANSACTION_NOT_FOUND', async () => {
-    const txRepo = { findOne: jest.fn().mockResolvedValue(null) };
+    const txRepo = { findOne: asyncMock().mockResolvedValue(null) };
     const manager = {
       getRepository: jest.fn((entity: unknown) => {
         if (entity === TransactionOrmEntity) return txRepo;
         return {};
       }),
     };
-    dataSource.transaction.mockImplementation(
-      async (callback: (value: typeof manager) => unknown) => callback(manager),
-    );
+    dataSource.transaction.mockImplementation((callback) => callback(manager));
 
-    await expect(repository.settlePaymentAtomic({
-      transactionId: 'missing',
-      status: 'APPROVED',
-      gatewayTransactionId: 'gateway-1',
-    })).resolves.toEqual({ ok: false, reason: 'TRANSACTION_NOT_FOUND' });
+    await expect(
+      repository.settlePaymentAtomic({
+        transactionId: 'missing',
+        status: 'APPROVED',
+        gatewayTransactionId: 'gateway-1',
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'TRANSACTION_NOT_FOUND' });
   });
 
   it('settlePaymentAtomic returns TRANSACTION_NOT_PENDING', async () => {
     const txRepo = {
-      findOne: jest.fn().mockResolvedValue({ ...txRow, status: 'APPROVED' }),
+      findOne: asyncMock().mockResolvedValue({
+        ...txRow,
+        status: 'APPROVED',
+      }),
     };
     const manager = {
       getRepository: jest.fn((entity: unknown) => {
@@ -200,27 +248,29 @@ describe('TypeOrmTransactionRepository', () => {
         return {};
       }),
     };
-    dataSource.transaction.mockImplementation(
-      async (callback: (value: typeof manager) => unknown) => callback(manager),
-    );
+    dataSource.transaction.mockImplementation((callback) => callback(manager));
 
-    await expect(repository.settlePaymentAtomic({
-      transactionId: 'tx-1',
-      status: 'DECLINED',
-      gatewayTransactionId: 'gateway-1',
-    })).resolves.toEqual({ ok: false, reason: 'TRANSACTION_NOT_PENDING' });
+    await expect(
+      repository.settlePaymentAtomic({
+        transactionId: 'tx-1',
+        status: 'DECLINED',
+        gatewayTransactionId: 'gateway-1',
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'TRANSACTION_NOT_PENDING' });
   });
 
   it('settlePaymentAtomic detects insufficient stock', async () => {
-    const txRepo = { findOne: jest.fn().mockResolvedValue({ ...txRow }) };
+    const txRepo = { findOne: asyncMock().mockResolvedValue({ ...txRow }) };
     const queryBuilder = {
       update: jest.fn().mockReturnThis(),
       set: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       returning: jest.fn().mockReturnThis(),
-      execute: jest.fn().mockResolvedValue({ raw: [] }),
+      execute: asyncMock().mockResolvedValue({ raw: [] }),
     };
-    const productRepo = { createQueryBuilder: jest.fn().mockReturnValue(queryBuilder) };
+    const productRepo = {
+      createQueryBuilder: syncMock().mockReturnValue(queryBuilder),
+    };
     const manager = {
       getRepository: jest.fn((entity: unknown) => {
         if (entity === TransactionOrmEntity) return txRepo;
@@ -228,15 +278,15 @@ describe('TypeOrmTransactionRepository', () => {
         return {};
       }),
     };
-    dataSource.transaction.mockImplementation(
-      async (callback: (value: typeof manager) => unknown) => callback(manager),
-    );
+    dataSource.transaction.mockImplementation((callback) => callback(manager));
 
-    await expect(repository.settlePaymentAtomic({
-      transactionId: 'tx-1',
-      status: 'APPROVED',
-      gatewayTransactionId: 'gateway-1',
-    })).resolves.toEqual({
+    await expect(
+      repository.settlePaymentAtomic({
+        transactionId: 'tx-1',
+        status: 'APPROVED',
+        gatewayTransactionId: 'gateway-1',
+      }),
+    ).resolves.toEqual({
       ok: false,
       reason: 'INSUFFICIENT_STOCK_ON_SETTLEMENT',
     });
@@ -249,20 +299,22 @@ describe('TypeOrmTransactionRepository', () => {
       status: 'PENDING_PAYMENT',
     });
     const txRepo = {
-      findOne: jest.fn().mockResolvedValue(tx),
-      save: jest.fn().mockImplementation(async (entity: TransactionOrmEntity) => entity),
+      findOne: asyncMock().mockResolvedValue(tx),
+      save: asyncMock().mockResolvedValue(tx),
     };
     const queryBuilder = {
       update: jest.fn().mockReturnThis(),
       set: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       returning: jest.fn().mockReturnThis(),
-      execute: jest.fn().mockResolvedValue({ raw: [{ stock: 8 }] }),
+      execute: asyncMock().mockResolvedValue({ raw: [{ stock: 8 }] }),
     };
-    const productRepo = { createQueryBuilder: jest.fn().mockReturnValue(queryBuilder) };
+    const productRepo = {
+      createQueryBuilder: syncMock().mockReturnValue(queryBuilder),
+    };
     const deliveryRepo = {
-      findOne: jest.fn().mockResolvedValue(delivery),
-      save: jest.fn().mockImplementation(async (entity: DeliveryOrmEntity) => entity),
+      findOne: asyncMock().mockResolvedValue(delivery),
+      save: asyncMock().mockResolvedValue(delivery),
     };
     const manager = {
       getRepository: jest.fn((entity: unknown) => {
@@ -272,9 +324,7 @@ describe('TypeOrmTransactionRepository', () => {
         return {};
       }),
     };
-    dataSource.transaction.mockImplementation(
-      async (callback: (value: typeof manager) => unknown) => callback(manager),
-    );
+    dataSource.transaction.mockImplementation((callback) => callback(manager));
 
     const result = await repository.settlePaymentAtomic({
       transactionId: 'tx-1',
@@ -293,12 +343,12 @@ describe('TypeOrmTransactionRepository', () => {
       status: 'PENDING_PAYMENT',
     });
     const txRepo = {
-      findOne: jest.fn().mockResolvedValue(tx),
-      save: jest.fn().mockImplementation(async (entity: TransactionOrmEntity) => entity),
+      findOne: asyncMock().mockResolvedValue(tx),
+      save: asyncMock().mockResolvedValue(tx),
     };
     const deliveryRepo = {
-      findOne: jest.fn().mockResolvedValue(delivery),
-      save: jest.fn().mockImplementation(async (entity: DeliveryOrmEntity) => entity),
+      findOne: asyncMock().mockResolvedValue(delivery),
+      save: asyncMock().mockResolvedValue(delivery),
     };
     const manager = {
       getRepository: jest.fn((entity: unknown) => {
@@ -307,9 +357,7 @@ describe('TypeOrmTransactionRepository', () => {
         return {};
       }),
     };
-    dataSource.transaction.mockImplementation(
-      async (callback: (value: typeof manager) => unknown) => callback(manager),
-    );
+    dataSource.transaction.mockImplementation((callback) => callback(manager));
 
     const result = await repository.settlePaymentAtomic({
       transactionId: 'tx-1',

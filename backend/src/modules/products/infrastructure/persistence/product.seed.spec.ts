@@ -2,25 +2,43 @@ import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Logger } from '@nestjs/common';
-import { Repository } from 'typeorm';
+import { DeepPartial, FindManyOptions } from 'typeorm';
 import { ProductOrmEntity } from './product.orm-entity';
 import { ProductSeedService } from './product.seed';
 
+type ProductSeedRepositoryMock = {
+  count: jest.Mock<
+    (options?: FindManyOptions<ProductOrmEntity>) => Promise<number>
+  >;
+  create: jest.Mock<
+    (entities: DeepPartial<ProductOrmEntity>[]) => ProductOrmEntity[]
+  >;
+  save: jest.Mock<
+    (entities: ProductOrmEntity[]) => Promise<ProductOrmEntity[]>
+  >;
+};
+
 describe('ProductSeedService', () => {
   let service: ProductSeedService;
-  let ormRepository: jest.Mocked<
-    Pick<Repository<ProductOrmEntity>, 'count' | 'create' | 'save'>
-  >;
+  let ormRepository: ProductSeedRepositoryMock;
 
   beforeEach(async () => {
     jest.clearAllMocks();
     ormRepository = {
-      count: jest.fn(),
-      create: jest.fn(),
-      save: jest.fn(),
+      count:
+        jest.fn<
+          (options?: FindManyOptions<ProductOrmEntity>) => Promise<number>
+        >(),
+      create:
+        jest.fn<
+          (entities: DeepPartial<ProductOrmEntity>[]) => ProductOrmEntity[]
+        >(),
+      save: jest.fn<
+        (entities: ProductOrmEntity[]) => Promise<ProductOrmEntity[]>
+      >(),
     };
 
-    jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -50,7 +68,9 @@ describe('ProductSeedService', () => {
   });
 
   it('creates and saves ten initial products when the table is empty', async () => {
-    const entities = [{ id: 'one' }] as unknown as ProductOrmEntity[];
+    const entities = Array.from({ length: 10 }, (_, index) =>
+      Object.assign(new ProductOrmEntity(), { id: `product-${index + 1}` }),
+    );
     ormRepository.count.mockResolvedValue(0);
     ormRepository.create.mockReturnValue(entities);
     ormRepository.save.mockResolvedValue(entities);
@@ -67,6 +87,7 @@ describe('ProductSeedService', () => {
         }),
       ]),
     );
+    expect(ormRepository.create.mock.calls[0]?.[0]).toHaveLength(10);
     expect(ormRepository.save).toHaveBeenCalledWith(entities);
   });
 });

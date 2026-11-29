@@ -1,15 +1,27 @@
 import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DeepPartial, FindOneOptions } from 'typeorm';
 import { CustomerOrmEntity } from './customer.orm-entity';
 import { TypeOrmCustomerRepository } from './typeorm-customer.repository';
 
+type CustomerRepositoryMock = {
+  findOne: jest.Mock<
+    (
+      options: FindOneOptions<CustomerOrmEntity>,
+    ) => Promise<CustomerOrmEntity | null>
+  >;
+  create: jest.Mock<
+    (entityLike: DeepPartial<CustomerOrmEntity>) => CustomerOrmEntity
+  >;
+  save: jest.Mock<
+    (entity: DeepPartial<CustomerOrmEntity>) => Promise<CustomerOrmEntity>
+  >;
+};
+
 describe('TypeOrmCustomerRepository', () => {
   let repository: TypeOrmCustomerRepository;
-  let ormRepository: jest.Mocked<
-    Pick<Repository<CustomerOrmEntity>, 'findOne' | 'create' | 'save'>
-  >;
+  let ormRepository: CustomerRepositoryMock;
 
   const row = Object.assign(new CustomerOrmEntity(), {
     id: '550e8400-e29b-41d4-a716-446655440000',
@@ -21,9 +33,19 @@ describe('TypeOrmCustomerRepository', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     ormRepository = {
-      findOne: jest.fn(),
-      create: jest.fn(),
-      save: jest.fn(),
+      findOne:
+        jest.fn<
+          (
+            options: FindOneOptions<CustomerOrmEntity>,
+          ) => Promise<CustomerOrmEntity | null>
+        >(),
+      create:
+        jest.fn<
+          (entityLike: DeepPartial<CustomerOrmEntity>) => CustomerOrmEntity
+        >(),
+      save: jest.fn<
+        (entity: DeepPartial<CustomerOrmEntity>) => Promise<CustomerOrmEntity>
+      >(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -44,7 +66,9 @@ describe('TypeOrmCustomerRepository', () => {
 
     const result = await repository.findById(row.id);
 
-    expect(ormRepository.findOne).toHaveBeenCalledWith({ where: { id: row.id } });
+    expect(ormRepository.findOne).toHaveBeenCalledWith({
+      where: { id: row.id },
+    });
     expect(result?.id).toBe(row.id);
   });
 
@@ -68,7 +92,9 @@ describe('TypeOrmCustomerRepository', () => {
   it('findByEmail returns null', async () => {
     ormRepository.findOne.mockResolvedValue(null);
 
-    await expect(repository.findByEmail('missing@example.com')).resolves.toBeNull();
+    await expect(
+      repository.findByEmail('missing@example.com'),
+    ).resolves.toBeNull();
   });
 
   it('save creates, persists and maps a customer', async () => {
