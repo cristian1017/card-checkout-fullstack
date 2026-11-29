@@ -32,6 +32,9 @@ interface MerchantPayload {
   };
 }
 
+const DEFAULT_POLL_INTERVAL_MS = 2000;
+const DEFAULT_MAX_POLL_ATTEMPTS = 2;
+
 @Injectable()
 export class SandboxCardGateway implements PaymentGatewayPort {
   private readonly logger = new Logger(SandboxCardGateway.name);
@@ -48,7 +51,9 @@ export class SandboxCardGateway implements PaymentGatewayPort {
     return createHash('sha256').update(raw).digest('hex');
   }
 
-  private normalizeStatus(rawStatus?: string): Exclude<TransactionStatus, 'PENDING'> {
+  private normalizeStatus(
+    rawStatus?: string,
+  ): Exclude<TransactionStatus, 'PENDING'> {
     if (rawStatus === 'APPROVED') {
       return 'APPROVED';
     }
@@ -56,6 +61,86 @@ export class SandboxCardGateway implements PaymentGatewayPort {
       return 'DECLINED';
     }
     return 'ERROR';
+  }
+
+  private wait(ms: number): Promise<void> {
+    return new Promise<void>((resolve) => {
+      setTimeout(resolve, ms);
+    });
+  }
+
+  private async fetchTransactionDetail(params: {
+    baseUrl: string;
+    publicKey: string;
+    gatewayTxId: string;
+    fallbackPayload: GatewayTransactionPayload;
+  }): Promise<GatewayTransactionPayload> {
+    const response = await fetch(
+      `${params.baseUrl}/transactions/${params.gatewayTxId}`,
+      {
+        headers: {
+          Authorization: `Bearer ${params.publicKey}`,
+        },
+      },
+    );
+
+    if (!response.ok) {
+      return params.fallbackPayload;
+    }
+
+    return (await response.json()) as GatewayTransactionPayload;
+  }
+
+  private async pollTransactionUntilSettled(params: {
+    baseUrl: string;
+    publicKey: string;
+    gatewayTxId: string;
+    reference: string;
+    initialPayload: GatewayTransactionPayload;
+    pollIntervalMs?: number;
+    maxAttempts?: number;
+  }): Promise<{
+    payload: GatewayTransactionPayload;
+    rawStatus: string | undefined;
+    remainedPending: boolean;
+  }> {
+    const pollIntervalMs = params.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
+    const maxAttempts = params.maxAttempts ?? DEFAULT_MAX_POLL_ATTEMPTS;
+
+    let currentPayload = await this.fetchTransactionDetail({
+      baseUrl: params.baseUrl,
+      publicKey: params.publicKey,
+      gatewayTxId: params.gatewayTxId,
+      fallbackPayload: params.initialPayload,
+    });
+
+    let currentRawStatus =
+      currentPayload.data?.status ?? params.initialPayload.data?.status;
+
+    for (
+      let attempt = 1;
+      currentRawStatus === 'PENDING' && attempt <= maxAttempts;
+      attempt++
+    ) {
+      this.logger.log(
+        `Sandbox tx ${params.gatewayTxId} still PENDING for ref ${params.reference}. Poll ${attempt}/${maxAttempts} in ${pollIntervalMs}ms`,
+      );
+      await this.wait(pollIntervalMs);
+
+      currentPayload = await this.fetchTransactionDetail({
+        baseUrl: params.baseUrl,
+        publicKey: params.publicKey,
+        gatewayTxId: params.gatewayTxId,
+        fallbackPayload: currentPayload,
+      });
+      currentRawStatus = currentPayload.data?.status ?? currentRawStatus;
+    }
+
+    return {
+      payload: currentPayload,
+      rawStatus: currentRawStatus,
+      remainedPending: currentRawStatus === 'PENDING',
+    };
   }
 
   private async resolveAcceptanceToken(
@@ -69,9 +154,7 @@ export class SandboxCardGateway implements PaymentGatewayPort {
 
     const response = await fetch(`${baseUrl}/merchants/${publicKey}`);
     if (!response.ok) {
-      this.logger.warn(
-        `Merchant lookup failed with HTTP ${response.status}`,
-      );
+      this.logger.warn(`Merchant lookup failed with HTTP ${response.status}`);
       return null;
     }
 
@@ -142,7 +225,8 @@ export class SandboxCardGateway implements PaymentGatewayPort {
         }),
       });
 
-      const createdJson = (await createResponse.json()) as GatewayTransactionPayload;
+      const createdJson =
+        (await createResponse.json()) as GatewayTransactionPayload;
       const gatewayTxId =
         createdJson.data?.id !== undefined && createdJson.data?.id !== null
           ? String(createdJson.data.id)
@@ -161,37 +245,37 @@ export class SandboxCardGateway implements PaymentGatewayPort {
         };
       }
 
-      const detailResponse = await fetch(
-        `${baseUrl}/transactions/${gatewayTxId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${publicKey}`,
-          },
-        },
-      );
+      const settled = await this.pollTransactionUntilSettled({
+        baseUrl,
+        publicKey,
+        gatewayTxId,
+        reference: input.reference,
+        initialPayload: createdJson,
+      });
 
-      const detailJson = detailResponse.ok
-        ? ((await detailResponse.json()) as GatewayTransactionPayload)
-        : createdJson;
-
-      const finalStatus = this.normalizeStatus(
-        detailJson.data?.status ?? createdJson.data?.status,
-      );
+      const finalStatus = this.normalizeStatus(settled.rawStatus);
       const extra =
-        detailJson.data?.payment_method?.extra ??
+        settled.payload.data?.payment_method?.extra ??
         createdJson.data?.payment_method?.extra;
+      const statusMessage =
+        settled.payload.data?.status_message ?? createdJson.data?.status_message;
 
-      this.logger.log(
-        `Sandbox tx ${gatewayTxId} for ref ${input.reference} settled as ${finalStatus}`,
-      );
+      if (settled.remainedPending) {
+        this.logger.warn(
+          `Sandbox tx ${gatewayTxId} for ref ${input.reference} remained PENDING after polling; settling as ${finalStatus}`,
+        );
+      } else {
+        this.logger.log(
+          `Sandbox tx ${gatewayTxId} for ref ${input.reference} settled as ${finalStatus}`,
+        );
+      }
 
       return {
         status: finalStatus,
         gatewayTransactionId: gatewayTxId,
         cardBrand: extra?.brand ?? null,
         cardLastFour: extra?.last_four ?? null,
-        message:
-          detailJson.data?.status_message ?? createdJson.data?.status_message,
+        message: statusMessage,
       };
     } catch (error) {
       this.logger.error(
