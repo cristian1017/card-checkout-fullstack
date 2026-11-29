@@ -1,4 +1,5 @@
 import type { ProductItem } from "../features/products/ProductPage";
+import { runtimeEnv } from "../config/runtimeEnv";
 
 export interface CustomerInput {
   fullName: string;
@@ -37,7 +38,7 @@ export interface PayTransactionResponse {
 }
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api/v1";
+  runtimeEnv.VITE_API_BASE_URL || "http://localhost:3000/api/v1";
 
 export async function fetchProductsApi(): Promise<ProductItem[]> {
   const res = await fetch(`${API_BASE_URL}/products`);

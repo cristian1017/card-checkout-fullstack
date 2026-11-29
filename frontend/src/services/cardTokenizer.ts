@@ -1,3 +1,5 @@
+import { runtimeEnv } from "../config/runtimeEnv";
+
 export interface TokenizeCardPayload {
   number: string;
   cvc: string;
@@ -17,8 +19,8 @@ interface SandboxTokenResponse {
 export async function tokenizeCardInSandbox(
   payload: TokenizeCardPayload,
 ): Promise<{ token: string; brand: string | null; lastFour: string | null }> {
-  const baseUrl = import.meta.env.VITE_SANDBOX_GATEWAY_URL;
-  const publicKey = import.meta.env.VITE_PAYMENT_PUBLIC_KEY;
+  const baseUrl = runtimeEnv.VITE_SANDBOX_GATEWAY_URL;
+  const publicKey = runtimeEnv.VITE_PAYMENT_PUBLIC_KEY;
 
   if (!baseUrl) {
     throw new Error("Falta configurar VITE_SANDBOX_GATEWAY_URL");    
