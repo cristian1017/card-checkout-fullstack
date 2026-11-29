@@ -153,6 +153,13 @@ const checkoutSlice = createSlice({
     resetCheckoutFlow(state) {
       state.step = 1;
       state.quantity = 1;
+      state.customer = { fullName: "", email: "", phone: "" };
+      state.delivery = {
+        address: "",
+        city: "",
+        department: "",
+        postalCode: "",
+      };
       state.cardMeta = { brand: null, lastFour: null, installments: 1 };
       state.pendingTransaction = null;
       state.result = null;
