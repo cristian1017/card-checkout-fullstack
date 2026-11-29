@@ -1,15 +1,8 @@
 import { useMemo } from "react";
 import { ShoppingBag, ShieldCheck, Package } from "lucide-react";
 import { CardBrandBadge } from "../../components/CardBrandBadge";
-
-export interface ProductItem {
-  id: string;
-  name: string;
-  description: string;
-  priceInCents: number;
-  stock: number;
-  imageUrl: string;
-}
+import type { ProductItem } from "../../interfaces/product";
+import { formatCopFromCents } from "../../utils/formatCurrency";
 
 interface ProductPageProps {
   products: ProductItem[];
@@ -18,15 +11,6 @@ interface ProductPageProps {
   errorMessage?: string | null;
   onQuantityChange: (productId: string, nextQuantity: number) => void;
   onPayWithCreditCard: (product: ProductItem) => void;
-}
-
-function formatCopPreview(amountInCents: number): string {
-  const pesos = Math.round(amountInCents / 100);
-  return new Intl.NumberFormat("es-CO", {
-    style: "currency",
-    currency: "COP",
-    maximumFractionDigits: 0,
-  }).format(pesos);
 }
 
 export function ProductPage({
@@ -150,7 +134,7 @@ export function ProductPage({
                         Precio unitario
                       </span>
                       <span className="text-lg font-extrabold text-slate-900">
-                        {formatCopPreview(product.priceInCents)}
+                        {formatCopFromCents(product.priceInCents)}
                       </span>
                     </div>
 

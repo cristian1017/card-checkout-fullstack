@@ -1,7 +1,9 @@
 import { ArrowLeft, Lock, Loader2, ShieldCheck } from 'lucide-react';
 import { formatCopFromCents } from '../../utils/formatCurrency';
-import type { CreateTransactionResponse } from '../../services/checkoutApi';
-import type { SafeCardMeta } from './checkoutSlice';
+import type {
+  CreateTransactionResponse,
+  SafeCardMeta,
+} from '../../interfaces/checkout';
 
 interface PaymentSummaryBackdropProps {
   isOpen: boolean;

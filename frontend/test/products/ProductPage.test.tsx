@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { ProductPage, type ProductItem } from "../../src/features/products/ProductPage";
+import { ProductPage } from "../../src/features/products/ProductPage";
+import type { ProductItem } from "../../src/interfaces/product";
+import { formatCopFromCents } from "../../src/utils/formatCurrency";
 
 const products: ProductItem[] = [
   {
@@ -101,6 +103,14 @@ describe("ProductPage", () => {
     const abacoCard = within(catalog).getByRole("heading", { name: "Ábaco" })
       .closest("article");
     expect(abacoCard).not.toBeNull();
+    const formattedPrice = formatCopFromCents(products[1].priceInCents);
+    expect(
+      within(abacoCard as HTMLElement).getByText(
+        (_, element) =>
+          element?.tagName === "SPAN" &&
+          element.textContent === formattedPrice,
+      ),
+    ).toBeVisible();
     const quantitySelect = within(abacoCard as HTMLElement).getByRole("combobox");
     expect(quantitySelect).toHaveValue("3");
     expect(within(quantitySelect).getAllByRole("option")).toHaveLength(3);

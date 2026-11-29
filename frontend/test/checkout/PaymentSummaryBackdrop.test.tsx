@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { PaymentSummaryBackdrop } from "../../src/features/checkout/PaymentSummaryBackdrop";
-import type { SafeCardMeta } from "../../src/features/checkout/checkoutSlice";
-import type { CreateTransactionResponse } from "../../src/services/checkoutApi";
+import type {
+  CreateTransactionResponse,
+  SafeCardMeta,
+} from "../../src/interfaces/checkout";
 
 const transaction: CreateTransactionResponse = {
   transactionId: "transaction-1",

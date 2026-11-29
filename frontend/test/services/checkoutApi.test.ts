@@ -4,9 +4,8 @@ import {
   fetchProductsApi,
   fetchTransactionStatusApi,
   payTransactionApi,
-  type CustomerInput,
-  type DeliveryInput,
 } from "../../src/services/checkoutApi";
+import type { CustomerInput, DeliveryInput } from "../../src/interfaces/checkout";
 
 jest.mock("../../src/config/runtimeEnv", () => ({
   runtimeEnv: { VITE_API_BASE_URL: "" },

@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import {
   CheckoutModal,
-  type CardFormDraft,
 } from "../../src/features/checkout/CheckoutModal";
 import type {
+  CardFormDraft,
   CustomerInput,
   DeliveryInput,
-} from "../../src/services/checkoutApi";
+} from "../../src/interfaces/checkout";
 
 const initialCardDraft: CardFormDraft = {
   number: "4242424242424242",

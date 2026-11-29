@@ -1,41 +1,11 @@
-import type { ProductItem } from "../features/products/ProductPage";
+import type { ProductItem } from "../interfaces/product";
+import type {
+  CreateTransactionResponse,
+  CustomerInput,
+  DeliveryInput,
+  PayTransactionResponse,
+} from "../interfaces/checkout";
 import { runtimeEnv } from "../config/runtimeEnv";
-
-export interface CustomerInput {
-  fullName: string;
-  email: string;
-  phone: string;
-}
-
-export interface DeliveryInput {
-  address: string;
-  city: string;
-  department: string;
-  postalCode?: string;
-}
-
-export interface CreateTransactionResponse {
-  transactionId: string;
-  reference: string;
-  status: string;
-  productAmountInCents: number;
-  baseFeeInCents: number;
-  deliveryFeeInCents: number;
-  totalAmountInCents: number;
-  productId?: string;
-  quantity?: number;
-}
-
-export interface PayTransactionResponse {
-  transactionId: string;
-  reference: string;
-  status: "APPROVED" | "DECLINED" | "ERROR";
-  gatewayTransactionId: string | null;
-  deliveryStatus: "ASSIGNED" | "CANCELLED";
-  updatedStock: number | null;
-  cardBrand: string | null;
-  cardLastFour: string | null;
-}
 
 const API_BASE_URL =
   runtimeEnv.VITE_API_BASE_URL || "http://localhost:3000/api/v1";

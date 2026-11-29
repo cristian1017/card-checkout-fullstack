@@ -6,7 +6,7 @@ import {
   RotateCcw,
   Truck,
 } from 'lucide-react';
-import type { PayTransactionResponse } from '../../services/checkoutApi';
+import type { PayTransactionResponse } from '../../interfaces/checkout';
 
 interface TransactionResultViewProps {
   result: PayTransactionResponse | null;
