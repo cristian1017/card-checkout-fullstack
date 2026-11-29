@@ -1,10 +1,10 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type {
   CreateTransactionResponse,
   CustomerInput,
   DeliveryInput,
   PayTransactionResponse,
-} from '../../services/checkoutApi';
+} from "../../services/checkoutApi";
 
 export type CheckoutStep = 1 | 2 | 3 | 4 | 5;
 
@@ -26,13 +26,13 @@ export interface CheckoutState {
   errorMessage: string | null;
 }
 
-const STORAGE_KEY = 'checkout_flow_safe_state_v1';
+const STORAGE_KEY = "checkout_flow_safe_state_v1";
 
 const defaultState: CheckoutState = {
   step: 1,
   quantity: 1,
-  customer: { fullName: '', email: '', phone: '' },
-  delivery: { address: '', city: '', department: '', postalCode: '' },
+  customer: { fullName: "", email: "", phone: "" },
+  delivery: { address: "", city: "", department: "", postalCode: "" },
   cardMeta: { brand: null, lastFour: null, installments: 1 },
   pendingTransaction: null,
   result: null,
@@ -40,20 +40,35 @@ const defaultState: CheckoutState = {
   errorMessage: null,
 };
 
-export function loadPersistedCheckoutState(): Partial<CheckoutState> | undefined {
+export function loadPersistedCheckoutState():
+  | Partial<CheckoutState>
+  | undefined {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       return undefined;
     }
+
     const parsed = JSON.parse(raw) as Partial<CheckoutState>;
+    const hydratedPendingTransaction = parsed.pendingTransaction
+      ? {
+          ...parsed.pendingTransaction,
+          productId: parsed.pendingTransaction.productId,
+          quantity:
+            typeof parsed.pendingTransaction.quantity === "number" &&
+            parsed.pendingTransaction.quantity > 0
+              ? parsed.pendingTransaction.quantity
+              : (parsed.quantity ?? 1),
+        }
+      : null;
+
     return {
       step: parsed.step ?? 1,
       quantity: parsed.quantity ?? 1,
       customer: parsed.customer ?? defaultState.customer,
       delivery: parsed.delivery ?? defaultState.delivery,
       cardMeta: parsed.cardMeta ?? defaultState.cardMeta,
-      pendingTransaction: parsed.pendingTransaction ?? null,
+      pendingTransaction: hydratedPendingTransaction,
       result: parsed.result ?? null,
     };
   } catch {
@@ -92,7 +107,7 @@ const initialState: CheckoutState = {
 };
 
 const checkoutSlice = createSlice({
-  name: 'checkout',
+  name: "checkout",
   initialState,
   reducers: {
     setStep(state, action: PayloadAction<CheckoutStep>) {

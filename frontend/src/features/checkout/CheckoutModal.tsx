@@ -101,9 +101,9 @@ export function CheckoutModal({
       setActiveTab('card');
       return 'Ingresa un número de tarjeta válido (verificación Luhn).';
     }
-    if (cardHolder.trim().length < 3) {
+    if (cardHolder.trim().length < 6) {
       setActiveTab('card');
-      return 'Ingresa el nombre del titular tal como aparece en la tarjeta.';
+      return 'Ingresa el nombre del titular tal como aparece en la tarjeta (mínimo 6 caracteres).';
     }
     if (!isValidExpiration(expMonth, expYear)) {
       setActiveTab('card');
