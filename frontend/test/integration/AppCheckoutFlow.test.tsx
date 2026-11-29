@@ -18,11 +18,11 @@ import {
   payTransactionApi,
 } from "../../src/services/checkoutApi";
 import { tokenizeCardInSandbox } from "../../src/services/cardTokenizer";
-import type { ProductItem } from "../../src/features/products/ProductPage";
+import type { ProductItem } from "../../src/interfaces/product";
 import type {
   CreateTransactionResponse,
   PayTransactionResponse,
-} from "../../src/services/checkoutApi";
+} from "../../src/interfaces/checkout";
 
 jest.mock("../../src/services/checkoutApi", () => ({
   createPendingTransactionApi: jest.fn(),

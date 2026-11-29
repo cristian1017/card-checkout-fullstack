@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { fetchProductByIdApi, fetchProductsApi } from '../../services/checkoutApi';
-import type { ProductItem } from './ProductPage';
+import type { ProductItem } from '../../interfaces/product';
 
 interface ProductsState {
   items: ProductItem[];

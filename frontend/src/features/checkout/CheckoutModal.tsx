@@ -8,16 +8,11 @@ import {
   isValidLuhn,
   sanitizeCardNumber,
 } from '../../utils/cardValidators';
-import type { CustomerInput, DeliveryInput } from '../../services/checkoutApi';
-
-export interface CardFormDraft {
-  number: string;
-  cardHolder: string;
-  expMonth: string;
-  expYear: string;
-  cvc: string;
-  installments: number;
-}
+import type {
+  CardFormDraft,
+  CustomerInput,
+  DeliveryInput,
+} from '../../interfaces/checkout';
 
 interface CheckoutModalProps {
   isOpen: boolean;

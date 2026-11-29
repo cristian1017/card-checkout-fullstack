@@ -4,15 +4,10 @@ import type {
   CustomerInput,
   DeliveryInput,
   PayTransactionResponse,
-} from "../../services/checkoutApi";
+  SafeCardMeta,
+} from "../../interfaces/checkout";
 
 export type CheckoutStep = 1 | 2 | 3 | 4 | 5;
-
-export interface SafeCardMeta {
-  brand: string | null;
-  lastFour: string | null;
-  installments: number;
-}
 
 export interface CheckoutState {
   step: CheckoutStep;

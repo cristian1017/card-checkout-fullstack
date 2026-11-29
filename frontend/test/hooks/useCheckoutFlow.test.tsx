@@ -8,13 +8,14 @@ import checkoutReducer, {
   resetCheckoutFlow,
   setPaymentResult,
 } from "../../src/features/checkout/checkoutSlice";
-import type { ProductItem } from "../../src/features/products/ProductPage";
+import type { ProductItem } from "../../src/interfaces/product";
 import type {
+  CardFormDraft,
   CreateTransactionResponse,
   CustomerInput,
   DeliveryInput,
   PayTransactionResponse,
-} from "../../src/services/checkoutApi";
+} from "../../src/interfaces/checkout";
 import {
   createPendingTransactionApi,
   fetchProductByIdApi,
@@ -91,7 +92,7 @@ const checkoutPayload = {
     expYear: "2030",
     cvc: "123",
     installments: 2,
-  },
+  } satisfies CardFormDraft,
 };
 
 const api = {

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { ProductPage, type ProductItem } from "../../src/features/products/ProductPage";
+import { ProductPage } from "../../src/features/products/ProductPage";
+import type { ProductItem } from "../../src/interfaces/product";
 
 const products: ProductItem[] = [
   {

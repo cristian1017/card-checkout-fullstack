@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { TransactionResultView } from "../../src/features/checkout/TransactionResultView";
-import type { PayTransactionResponse } from "../../src/services/checkoutApi";
+import type { PayTransactionResponse } from "../../src/interfaces/checkout";
 
 const approvedResult: PayTransactionResponse = {
   transactionId: "transaction-1",

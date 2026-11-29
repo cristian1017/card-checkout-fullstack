@@ -6,7 +6,7 @@ import {
   selectProduct,
   updateProductStock,
 } from "../../src/features/products/productsSlice";
-import type { ProductItem } from "../../src/features/products/ProductPage";
+import type { ProductItem } from "../../src/interfaces/product";
 import {
   fetchProductByIdApi,
   fetchProductsApi,

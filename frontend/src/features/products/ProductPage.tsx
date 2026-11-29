@@ -1,15 +1,7 @@
 import { useMemo } from "react";
 import { ShoppingBag, ShieldCheck, Package } from "lucide-react";
 import { CardBrandBadge } from "../../components/CardBrandBadge";
-
-export interface ProductItem {
-  id: string;
-  name: string;
-  description: string;
-  priceInCents: number;
-  stock: number;
-  imageUrl: string;
-}
+import type { ProductItem } from "../../interfaces/product";
 
 interface ProductPageProps {
   products: ProductItem[];

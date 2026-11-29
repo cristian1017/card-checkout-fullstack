@@ -16,7 +16,7 @@ import {
 import type {
   CreateTransactionResponse,
   PayTransactionResponse,
-} from "../../src/services/checkoutApi";
+} from "../../src/interfaces/checkout";
 
 const STORAGE_KEY = "checkout_flow_safe_state_v1";
 

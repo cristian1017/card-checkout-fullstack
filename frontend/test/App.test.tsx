@@ -2,12 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { App } from "../src/App";
 import { useBodyScrollLock } from "../src/hooks/useBodyScrollLock";
 import { useCheckoutFlow } from "../src/hooks/useCheckoutFlow";
-import type { ProductItem } from "../src/features/products/ProductPage";
-import type { CardFormDraft } from "../src/features/checkout/CheckoutModal";
+import type { ProductItem } from "../src/interfaces/product";
 import type {
+  CardFormDraft,
   CreateTransactionResponse,
   PayTransactionResponse,
-} from "../src/services/checkoutApi";
+} from "../src/interfaces/checkout";
 
 jest.mock("../src/hooks/useBodyScrollLock", () => ({
   useBodyScrollLock: jest.fn(),

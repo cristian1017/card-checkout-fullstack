@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "../app/store";
-import type { ProductItem } from "../features/products/ProductPage";
-import type { CardFormDraft } from "../features/checkout/CheckoutModal";
+import type {
+  CardFormDraft,
+  CustomerInput,
+  DeliveryInput,
+  PayTransactionResponse,
+} from "../interfaces/checkout";
+import type { ProductItem } from "../interfaces/product";
 import {
   loadProducts,
   refreshProductById,
@@ -23,9 +28,6 @@ import {
   createPendingTransactionApi,
   fetchTransactionStatusApi,
   payTransactionApi,
-  type CustomerInput,
-  type DeliveryInput,
-  type PayTransactionResponse,
 } from "../services/checkoutApi";
 import { tokenizeCardInSandbox } from "../services/cardTokenizer";
 import { detectCardBrand } from "../utils/cardValidators";
