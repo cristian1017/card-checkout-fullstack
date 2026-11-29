@@ -14,7 +14,9 @@ import {
 describe('CreatePendingTransactionUseCase', () => {
   let useCase: CreatePendingTransactionUseCase;
   let repository: jest.Mocked<TransactionRepositoryPort>;
-  let configService: jest.Mocked<Pick<ConfigService, 'get'>>;
+  let configService: {
+    get: jest.Mock<(key: string, defaultValue?: unknown) => unknown>;
+  };
 
   const command: CreatePendingTransactionCommand = {
     productId: 'product-1',
@@ -39,13 +41,16 @@ describe('CreatePendingTransactionUseCase', () => {
       createPendingCheckout: jest.fn(),
       settlePaymentAtomic: jest.fn(),
     };
-    configService = { get: jest.fn() };
-    configService.get.mockImplementation((key: string, defaultValue?: unknown) =>
-      key === 'BASE_FEE_IN_CENTS'
-        ? 200000
-        : key === 'DELIVERY_FEE_IN_CENTS'
-          ? 500000
-          : defaultValue,
+    configService = {
+      get: jest.fn<(key: string, defaultValue?: unknown) => unknown>(),
+    };
+    configService.get.mockImplementation(
+      (key: string, defaultValue?: unknown) =>
+        key === 'BASE_FEE_IN_CENTS'
+          ? 200000
+          : key === 'DELIVERY_FEE_IN_CENTS'
+            ? 500000
+            : defaultValue,
     );
 
     const module: TestingModule = await Test.createTestingModule({

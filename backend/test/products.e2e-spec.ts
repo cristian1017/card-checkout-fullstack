@@ -1,8 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { jest } from '@jest/globals';
 import request from 'supertest';
-import { ok } from 'neverthrow';
+import { okAsync } from 'neverthrow';
 import { GetProductByIdUseCase } from '../src/modules/products/application/use-cases/get-product-by-id.use-case';
 import { GetProductsUseCase } from '../src/modules/products/application/use-cases/get-products.use-case';
 import { Product } from '../src/modules/products/domain/entities/product.entity';
@@ -19,14 +18,14 @@ describe('ProductsController (e2e)', () => {
     priceInCents: 75000,
     stock: 12,
   });
-  const getProductsUseCase = { execute: jest.fn() };
-  const getProductByIdUseCase = { execute: jest.fn() };
+  const getProductsUseCase: Pick<GetProductsUseCase, 'execute'> = {
+    execute: () => okAsync([product]),
+  };
+  const getProductByIdUseCase: Pick<GetProductByIdUseCase, 'execute'> = {
+    execute: () => okAsync(product),
+  };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    getProductsUseCase.execute.mockResolvedValue(ok([product]));
-    getProductByIdUseCase.execute.mockResolvedValue(ok(product));
-
     const moduleFixture: TestingModule = await Test.createTestingModule({
       controllers: [ProductsController],
       providers: [
