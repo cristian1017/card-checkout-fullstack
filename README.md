@@ -30,6 +30,26 @@ Aplicación web full-stack para la visualización de catálogo de productos, ges
 - **Backend:** Instancia **Amazon EC2** ejecutando **NestJS** gestionado por **PM2**, detrás de **Nginx** como *reverse proxy* en el puerto `443` con certificado SSL válido emitido por **Let's Encrypt** (`Certbot`) sobre subdominio DuckDNS.
 - **Base de Datos:** **Amazon RDS (PostgreSQL)** con precarga inicial (*seed*) de productos e inventario.
 
+### Evidencia visual del despliegue
+
+Las siguientes capturas muestran los recursos utilizados para el despliegue en AWS:
+
+**Amazon CloudFront — distribución del frontend**
+
+![Distribución de CloudFront habilitada](docs/aws/cloudfront.png)
+
+**Amazon S3 — archivos del frontend**
+
+![Archivos del frontend almacenados en S3](docs/aws/s3.png)
+
+**Amazon EC2 — instancia del backend en ejecución**
+
+![Instancia EC2 del backend en ejecución](docs/aws/ec2.png)
+
+**Amazon RDS — base de datos PostgreSQL disponible**
+
+![Instancia PostgreSQL disponible en RDS](docs/aws/rds.png)
+
 ---
 
 ## Diseño del Modelo de Datos (PostgreSQL)
