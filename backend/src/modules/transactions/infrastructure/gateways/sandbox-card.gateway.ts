@@ -33,7 +33,7 @@ interface MerchantPayload {
 }
 
 const DEFAULT_POLL_INTERVAL_MS = 2000;
-const DEFAULT_MAX_POLL_ATTEMPTS = 2;
+const DEFAULT_MAX_POLL_ATTEMPTS = 3;
 
 @Injectable()
 export class SandboxCardGateway implements PaymentGatewayPort {

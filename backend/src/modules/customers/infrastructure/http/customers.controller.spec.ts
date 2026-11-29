@@ -40,7 +40,12 @@ describe('CustomersController', () => {
   it('findOne returns a customer on success', async () => {
     getCustomerByIdUseCase.execute.mockResolvedValue(ok(customer));
 
-    await expect(controller.findOne(customer.id)).resolves.toBe(customer);
+    await expect(controller.findOne(customer.id)).resolves.toEqual({
+      id: '550e8400-e29b-41d4-a716-446655440000',
+      fullName: 'John Doe',
+      email: 'john.doe@example.com',
+      phone: '+1234567890',
+    });
   });
 
   it('findOne throws HttpException for NOT_FOUND', async () => {
@@ -59,10 +64,9 @@ describe('CustomersController', () => {
 
   it('findOne throws HttpException for EXTERNAL_GATEWAY_ERROR', async () => {
     getCustomerByIdUseCase.execute.mockResolvedValue(
-      err(domainError(
-        'EXTERNAL_GATEWAY_ERROR',
-        'Error al consultar el cliente',
-      )),
+      err(
+        domainError('EXTERNAL_GATEWAY_ERROR', 'Error al consultar el cliente'),
+      ),
     );
 
     await expect(controller.findOne(customer.id)).rejects.toBeInstanceOf(

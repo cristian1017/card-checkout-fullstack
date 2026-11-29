@@ -36,25 +36,22 @@ export class TypeOrmTransactionRepository implements TransactionRepositoryPort {
       const deliveryRepo = manager.getRepository(DeliveryOrmEntity);
       const txRepo = manager.getRepository(TransactionOrmEntity);
 
-      console.log('Creating pending checkout with input:', input);
-
       const product = await productRepo.findOne({
         where: { id: input.productId },
       });
-      console.log('Found product:', product);
+
       if (!product) {
         return { ok: false, reason: 'PRODUCT_NOT_FOUND' };
       }
+
       if (product.stock < input.quantity) {
         return { ok: false, reason: 'OUT_OF_STOCK' };
       }
 
       const normalizedEmail = input.customer.email.trim().toLowerCase();
-      console.log('Normalized email:', normalizedEmail);
       let customer = await customerRepo.findOne({
         where: { email: normalizedEmail },
       });
-      console.log('Found customer:', customer);
 
       if (customer) {
         customer.fullName = input.customer.fullName.trim();

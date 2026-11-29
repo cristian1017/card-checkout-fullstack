@@ -1,16 +1,10 @@
-import {
-  Controller,
-  Get,
-  HttpException,
-  Param,
-  ParseUUIDPipe,
-} from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { mapDomainErrorToHttpStatus } from '../../../../shared/rop/rop.helper';
+import { unwrapAppResultOrThrow } from '../../../../shared/rop/rop.helper';
 import { GetProductsUseCase } from '../../application/use-cases/get-products.use-case';
 import { GetProductByIdUseCase } from '../../application/use-cases/get-product-by-id.use-case';
 import { DomainErrorResponseDto } from '../../../../shared/rop/domain-error.dto';
-import { ProductOrmEntity } from '../persistence/product.orm-entity';
+import { ProductResponseDto } from './dto/product-response.dto';
 
 @ApiTags('products')
 @Controller('products')
@@ -25,7 +19,7 @@ export class ProductsController {
   @ApiResponse({
     status: 200,
     description: 'Listado de productos',
-    type: ProductOrmEntity,
+    type: ProductResponseDto,
     isArray: true,
   })
   @ApiResponse({
@@ -34,17 +28,10 @@ export class ProductsController {
     type: DomainErrorResponseDto,
   })
   async findAll() {
-    const result = await this.getProductsUseCase.execute();
-    if (result.isErr()) {
-      throw new HttpException(
-        {
-          code: result.error.code,
-          message: result.error.message,
-        },
-        mapDomainErrorToHttpStatus(result.error.code),
-      );
-    }
-    return result.value;
+    const products = unwrapAppResultOrThrow(
+      await this.getProductsUseCase.execute(),
+    );
+    return products.map(ProductResponseDto.fromDomain);
   }
 
   @Get(':id')
@@ -53,7 +40,7 @@ export class ProductsController {
   @ApiResponse({
     status: 200,
     description: 'Producto encontrado',
-    type: ProductOrmEntity,
+    type: ProductResponseDto,
   })
   @ApiResponse({
     status: 404,
@@ -66,16 +53,9 @@ export class ProductsController {
     type: DomainErrorResponseDto,
   })
   async findOne(@Param('id', new ParseUUIDPipe()) id: string) {
-    const result = await this.getProductByIdUseCase.execute(id);
-    if (result.isErr()) {
-      throw new HttpException(
-        {
-          code: result.error.code,
-          message: result.error.message,
-        },
-        mapDomainErrorToHttpStatus(result.error.code),
-      );
-    }
-    return result.value;
+    const product = unwrapAppResultOrThrow(
+      await this.getProductByIdUseCase.execute(id),
+    );
+    return ProductResponseDto.fromDomain(product);
   }
 }

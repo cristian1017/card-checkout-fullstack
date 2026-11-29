@@ -1,11 +1,5 @@
-import {
-  Controller,
-  Get,
-  HttpException,
-  Param,
-  ParseUUIDPipe,
-} from '@nestjs/common';
-import { mapDomainErrorToHttpStatus } from '../../../../shared/rop/rop.helper';
+import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
+import { unwrapAppResultOrThrow } from '../../../../shared/rop/rop.helper';
 import { GetDeliveryByTransactionIdUseCase } from '../../application/use-cases/get-delivery-by-transaction-id.use-case';
 import {
   ApiBadRequestResponse,
@@ -16,7 +10,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { DeliveryOrmEntity } from '../persistence/delivery.orm-entity';
+import { DeliveryResponseDto } from './dto/delivery-response.dto';
 
 @ApiTags('deliveries')
 @Controller('deliveries')
@@ -40,7 +34,7 @@ export class DeliveriesController {
   })
   @ApiOkResponse({
     description: 'Entrega encontrada para la transacción indicada',
-    type: DeliveryOrmEntity,
+    type: DeliveryResponseDto,
   })
   @ApiBadRequestResponse({
     description: 'El parámetro transactionId no tiene un formato UUID válido',
@@ -55,17 +49,9 @@ export class DeliveriesController {
   async findByTransactionId(
     @Param('transactionId', new ParseUUIDPipe()) transactionId: string,
   ) {
-    const result =
-      await this.getDeliveryByTransactionIdUseCase.execute(transactionId);
-    if (result.isErr()) {
-      throw new HttpException(
-        {
-          code: result.error.code,
-          message: result.error.message,
-        },
-        mapDomainErrorToHttpStatus(result.error.code),
-      );
-    }
-    return result.value;
+    const delivery = unwrapAppResultOrThrow(
+      await this.getDeliveryByTransactionIdUseCase.execute(transactionId),
+    );
+    return DeliveryResponseDto.fromDomain(delivery);
   }
 }

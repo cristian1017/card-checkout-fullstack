@@ -18,7 +18,6 @@ import { TypeOrmTransactionRepository } from './infrastructure/persistence/typeo
     CreatePendingTransactionUseCase,
     PayTransactionUseCase,
     GetTransactionByIdUseCase,
-    SandboxCardGateway,
     {
       provide: TRANSACTION_REPOSITORY,
       useClass: TypeOrmTransactionRepository,

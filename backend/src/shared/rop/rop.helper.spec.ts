@@ -1,11 +1,12 @@
 import { jest } from '@jest/globals';
-import { HttpStatus } from '@nestjs/common';
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { err, ok } from 'neverthrow';
 import {
   mapDomainErrorToHttpStatus,
   domainError,
   type AppResult,
   type AppResultAsync,
+  unwrapAppResultOrThrow,
 } from './rop.helper';
 
 describe('ROP helper', () => {
@@ -14,24 +15,26 @@ describe('ROP helper', () => {
   });
 
   it('maps every supported domain error code to HTTP status', () => {
-    expect(mapDomainErrorToHttpStatus('VALIDATION_ERROR'))
-      .toBe(HttpStatus.BAD_REQUEST);
-    expect(mapDomainErrorToHttpStatus('NOT_FOUND'))
-      .toBe(HttpStatus.NOT_FOUND);
-    expect(mapDomainErrorToHttpStatus('OUT_OF_STOCK'))
-      .toBe(HttpStatus.CONFLICT);
-    expect(mapDomainErrorToHttpStatus('CONFLICT'))
-      .toBe(HttpStatus.CONFLICT);
-    expect(mapDomainErrorToHttpStatus('PAYMENT_FAILED'))
-      .toBe(HttpStatus.UNPROCESSABLE_ENTITY);
-    expect(mapDomainErrorToHttpStatus('EXTERNAL_GATEWAY_ERROR'))
-      .toBe(HttpStatus.BAD_GATEWAY);
+    expect(mapDomainErrorToHttpStatus('VALIDATION_ERROR')).toBe(
+      HttpStatus.BAD_REQUEST,
+    );
+    expect(mapDomainErrorToHttpStatus('NOT_FOUND')).toBe(HttpStatus.NOT_FOUND);
+    expect(mapDomainErrorToHttpStatus('OUT_OF_STOCK')).toBe(
+      HttpStatus.CONFLICT,
+    );
+    expect(mapDomainErrorToHttpStatus('CONFLICT')).toBe(HttpStatus.CONFLICT);
+    expect(mapDomainErrorToHttpStatus('PAYMENT_FAILED')).toBe(
+      HttpStatus.UNPROCESSABLE_ENTITY,
+    );
+    expect(mapDomainErrorToHttpStatus('EXTERNAL_GATEWAY_ERROR')).toBe(
+      HttpStatus.BAD_GATEWAY,
+    );
   });
 
   it('uses internal server error for an unknown code', () => {
-    expect(
-      mapDomainErrorToHttpStatus('UNKNOWN' as never),
-    ).toBe(HttpStatus.INTERNAL_SERVER_ERROR);
+    expect(mapDomainErrorToHttpStatus('UNKNOWN' as never)).toBe(
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    );
   });
 
   it('supports successful and failed AppResult values', () => {
@@ -46,18 +49,44 @@ describe('ROP helper', () => {
     expect(failure._unsafeUnwrapErr().code).toBe('NOT_FOUND');
   });
 
+  it('unwraps successful results', () => {
+    expect(unwrapAppResultOrThrow(ok('value'))).toBe('value');
+  });
+
+  it('maps domain errors to HttpException body and status', () => {
+    const failure: AppResult<string> = err(
+      domainError('OUT_OF_STOCK', 'Stock insuficiente'),
+    );
+    let thrown: unknown;
+
+    try {
+      unwrapAppResultOrThrow(failure);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(HttpException);
+    if (thrown instanceof HttpException) {
+      expect(thrown.getStatus()).toBe(HttpStatus.CONFLICT);
+      expect(thrown.getResponse()).toEqual({
+        code: 'OUT_OF_STOCK',
+        message: 'Stock insuficiente',
+      });
+    }
+  });
+
   it('supports AppResultAsync values', async () => {
-    const successAsync: AppResultAsync<number> =
-      (await import('neverthrow')).okAsync(42);
+    const successAsync: AppResultAsync<number> = (
+      await import('neverthrow')
+    ).okAsync(42);
 
     await expect(successAsync).resolves.toMatchObject({
       value: 42,
     });
 
-    const failureAsync: AppResultAsync<number> =
-      (await import('neverthrow')).errAsync(
-        domainError('PAYMENT_FAILED', 'Pago rechazado'),
-      );
+    const failureAsync: AppResultAsync<number> = (
+      await import('neverthrow')
+    ).errAsync(domainError('PAYMENT_FAILED', 'Pago rechazado'));
 
     const failure = await failureAsync;
     expect(failure.isErr()).toBe(true);
