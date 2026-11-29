@@ -37,7 +37,7 @@ export function PaymentSummaryBackdrop({
       aria-labelledby="payment-summary-title"
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/65 p-0 sm:items-center sm:p-4"
     >
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto overflow-x-hidden rounded-t-3xl bg-white p-5 text-slate-900 shadow-2xl sm:rounded-2xl">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl bg-white p-5 text-slate-900 shadow-2xl sm:rounded-2xl">
         <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
