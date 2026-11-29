@@ -15,21 +15,28 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 export const createTypeOrmOptions = (
   config: ConfigService,
-): TypeOrmModuleOptions => ({
-  type: 'postgres',
-  host: config.get<string>('DB_HOST', 'localhost'),
-  port: Number(config.get<number>('DB_PORT', 5432)),
-  username: config.get<string>('DB_USERNAME', 'user'),
-  password: config.get<string>('DB_PASSWORD', 'pass'),
-  database: config.get<string>('DB_NAME', 'db'),
-  entities: [
-    ProductOrmEntity,
-    CustomerOrmEntity,
-    DeliveryOrmEntity,
-    TransactionOrmEntity,
-  ],
-  synchronize: config.get<string>('NODE_ENV') !== 'production',
-});
+): TypeOrmModuleOptions => {
+  const isProduction = config.get<string>('NODE_ENV') === 'production';
+  const useSsl =
+    config.get<string>('DB_SSL') === 'true' || isProduction;
+
+  return {
+    type: 'postgres',
+    host: config.get<string>('DB_HOST', 'localhost'),
+    port: Number(config.get<number>('DB_PORT', 5432)),
+    username: config.get<string>('DB_USERNAME', 'user'),
+    password: config.get<string>('DB_PASSWORD', 'pass'),
+    database: config.get<string>('DB_NAME', 'db'),
+    entities: [
+      ProductOrmEntity,
+      CustomerOrmEntity,
+      DeliveryOrmEntity,
+      TransactionOrmEntity,
+    ],
+    synchronize: !isProduction,
+    ssl: useSsl ? { rejectUnauthorized: false } : false,
+  };
+};
 
 @Module({
   imports: [
