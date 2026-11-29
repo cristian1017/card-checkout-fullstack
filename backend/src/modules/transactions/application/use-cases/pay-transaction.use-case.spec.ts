@@ -138,8 +138,9 @@ describe('PayTransactionUseCase', () => {
       cardToken: 'tok-1',
       installments: 1,
     });
-    expect(result._unsafeUnwrapErr().message)
-      .toBe('Error al consultar la transacción');
+    expect(result._unsafeUnwrapErr().message).toBe(
+      'Error al consultar la transacción',
+    );
   });
 
   it('returns NOT_FOUND for a missing customer', async () => {
@@ -161,8 +162,9 @@ describe('PayTransactionUseCase', () => {
       cardToken: 'tok-1',
       installments: 1,
     });
-    expect(result._unsafeUnwrapErr().message)
-      .toBe('Error al obtener los datos del cliente para el pago');
+    expect(result._unsafeUnwrapErr().message).toBe(
+      'Error al obtener los datos del cliente para el pago',
+    );
   });
 
   it('maps gateway failures', async () => {
@@ -174,8 +176,9 @@ describe('PayTransactionUseCase', () => {
       cardToken: 'tok-1',
       installments: 1,
     });
-    expect(result._unsafeUnwrapErr().message)
-      .toBe('Error al comunicarse con la pasarela de pago');
+    expect(result._unsafeUnwrapErr().message).toBe(
+      'Error al comunicarse con la pasarela de pago',
+    );
   });
 
   it('maps settlement repository failures', async () => {
@@ -185,14 +188,17 @@ describe('PayTransactionUseCase', () => {
       status: 'DECLINED',
       gatewayTransactionId: 'gateway-1',
     });
-    transactionRepository.settlePaymentAtomic.mockRejectedValue(new Error('db'));
+    transactionRepository.settlePaymentAtomic.mockRejectedValue(
+      new Error('db'),
+    );
     const result = await useCase.execute({
       transactionId: 'tx-1',
       cardToken: 'tok-1',
       installments: 1,
     });
-    expect(result._unsafeUnwrapErr().message)
-      .toBe('Error al registrar el resultado de la transacción en base de datos');
+    expect(result._unsafeUnwrapErr().message).toBe(
+      'Error al registrar el resultado de la transacción en base de datos',
+    );
   });
 
   it('maps each settle outcome reason', async () => {
@@ -207,30 +213,35 @@ describe('PayTransactionUseCase', () => {
       ok: false,
       reason: 'TRANSACTION_NOT_PENDING',
     });
-    await expect(useCase.execute({
+    const alreadySettledResult = await useCase.execute({
       transactionId: 'tx-1',
       cardToken: 'tok-1',
       installments: 1,
-    })).resolves.toMatchObject({ isErr: expect.any(Function) });
+    });
+    expect(alreadySettledResult._unsafeUnwrapErr().code).toBe('CONFLICT');
 
     transactionRepository.settlePaymentAtomic.mockResolvedValue({
       ok: false,
       reason: 'INSUFFICIENT_STOCK_ON_SETTLEMENT',
     });
-    await expect(useCase.execute({
+    const insufficientStockResult = await useCase.execute({
       transactionId: 'tx-1',
       cardToken: 'tok-1',
       installments: 1,
-    })).resolves.toMatchObject({ isErr: expect.any(Function) });
+    });
+    expect(insufficientStockResult._unsafeUnwrapErr().code).toBe(
+      'OUT_OF_STOCK',
+    );
 
     transactionRepository.settlePaymentAtomic.mockResolvedValue({
       ok: false,
       reason: 'TRANSACTION_NOT_FOUND',
     });
-    await expect(useCase.execute({
+    const transactionNotFoundResult = await useCase.execute({
       transactionId: 'tx-1',
       cardToken: 'tok-1',
       installments: 1,
-    })).resolves.toMatchObject({ isErr: expect.any(Function) });
+    });
+    expect(transactionNotFoundResult._unsafeUnwrapErr().code).toBe('NOT_FOUND');
   });
 });
