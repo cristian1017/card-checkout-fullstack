@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  HttpException,
   Param,
   ParseUUIDPipe,
   Post,
@@ -17,7 +16,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { mapDomainErrorToHttpStatus } from '../../../../shared/rop/rop.helper';
+import { unwrapAppResultOrThrow } from '../../../../shared/rop/rop.helper';
 import { CreatePendingTransactionUseCase } from '../../application/use-cases/create-pending-transaction.use-case';
 import { GetTransactionByIdUseCase } from '../../application/use-cases/get-transaction-by-id.use-case';
 import { PayTransactionUseCase } from '../../application/use-cases/pay-transaction.use-case';
@@ -44,14 +43,9 @@ export class TransactionsController {
   @ApiNotFoundResponse({ description: 'Producto no encontrado' })
   @ApiConflictResponse({ description: 'Stock insuficiente' })
   async create(@Body() dto: CreateTransactionDto) {
-    const result = await this.createPendingTransactionUseCase.execute(dto);
-    if (result.isErr()) {
-      throw new HttpException(
-        { code: result.error.code, message: result.error.message },
-        mapDomainErrorToHttpStatus(result.error.code),
-      );
-    }
-    return result.value;
+    return unwrapAppResultOrThrow(
+      await this.createPendingTransactionUseCase.execute(dto),
+    );
   }
 
   @Post(':id/pay')
@@ -71,19 +65,14 @@ export class TransactionsController {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: PayTransactionDto,
   ) {
-    const result = await this.payTransactionUseCase.execute({
-      transactionId: id,
-      cardToken: dto.cardToken,
-      installments: dto.installments,
-      acceptanceToken: dto.acceptanceToken,
-    });
-    if (result.isErr()) {
-      throw new HttpException(
-        { code: result.error.code, message: result.error.message },
-        mapDomainErrorToHttpStatus(result.error.code),
-      );
-    }
-    return result.value;
+    return unwrapAppResultOrThrow(
+      await this.payTransactionUseCase.execute({
+        transactionId: id,
+        cardToken: dto.cardToken,
+        installments: dto.installments,
+        acceptanceToken: dto.acceptanceToken,
+      }),
+    );
   }
 
   @Get(':id')
@@ -93,13 +82,8 @@ export class TransactionsController {
   @ApiBadRequestResponse({ description: 'UUID inválido' })
   @ApiNotFoundResponse({ description: 'Transacción no encontrada' })
   async findOne(@Param('id', new ParseUUIDPipe()) id: string) {
-    const result = await this.getTransactionByIdUseCase.execute(id);
-    if (result.isErr()) {
-      throw new HttpException(
-        { code: result.error.code, message: result.error.message },
-        mapDomainErrorToHttpStatus(result.error.code),
-      );
-    }
-    return result.value;
+    return unwrapAppResultOrThrow(
+      await this.getTransactionByIdUseCase.execute(id),
+    );
   }
 }

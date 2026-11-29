@@ -1,4 +1,4 @@
-import { HttpStatus } from '@nestjs/common';
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { err, Err, ok, Ok, Result, ResultAsync } from 'neverthrow';
 import { DomainError, domainError, DomainErrorCode } from './domain-error';
 
@@ -19,3 +19,17 @@ const ERROR_HTTP_STATUS_MAP: Record<DomainErrorCode, HttpStatus> = {
 
 export const mapDomainErrorToHttpStatus = (code: DomainErrorCode): HttpStatus =>
   ERROR_HTTP_STATUS_MAP[code] ?? HttpStatus.INTERNAL_SERVER_ERROR;
+
+export const unwrapAppResultOrThrow = <T>(result: AppResult<T>): T => {
+  if (result.isErr()) {
+    throw new HttpException(
+      {
+        code: result.error.code,
+        message: result.error.message,
+      },
+      mapDomainErrorToHttpStatus(result.error.code),
+    );
+  }
+
+  return result.value;
+};

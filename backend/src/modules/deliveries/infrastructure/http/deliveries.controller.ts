@@ -1,11 +1,5 @@
-import {
-  Controller,
-  Get,
-  HttpException,
-  Param,
-  ParseUUIDPipe,
-} from '@nestjs/common';
-import { mapDomainErrorToHttpStatus } from '../../../../shared/rop/rop.helper';
+import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
+import { unwrapAppResultOrThrow } from '../../../../shared/rop/rop.helper';
 import { GetDeliveryByTransactionIdUseCase } from '../../application/use-cases/get-delivery-by-transaction-id.use-case';
 import {
   ApiBadRequestResponse,
@@ -55,17 +49,9 @@ export class DeliveriesController {
   async findByTransactionId(
     @Param('transactionId', new ParseUUIDPipe()) transactionId: string,
   ) {
-    const result =
-      await this.getDeliveryByTransactionIdUseCase.execute(transactionId);
-    if (result.isErr()) {
-      throw new HttpException(
-        {
-          code: result.error.code,
-          message: result.error.message,
-        },
-        mapDomainErrorToHttpStatus(result.error.code),
-      );
-    }
-    return DeliveryResponseDto.fromDomain(result.value);
+    const delivery = unwrapAppResultOrThrow(
+      await this.getDeliveryByTransactionIdUseCase.execute(transactionId),
+    );
+    return DeliveryResponseDto.fromDomain(delivery);
   }
 }
